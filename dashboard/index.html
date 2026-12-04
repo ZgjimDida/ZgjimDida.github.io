@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kosovo Imports 2025 – Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>Kosovo Imports 2025</h1>
+    <p class="subtitle" id="summary"></p>
+    <nav class="topnav" id="topnav" aria-label="Main">
+      <a href="#page=overview" data-nav="overview">Overview</a>
+      <a href="#level=2" data-nav="products">Products</a>
+      <a href="#page=countries" data-nav="countries">Countries</a>
+      <a href="#page=compare" data-nav="compare">Compare</a>
+      <a href="#page=map" data-nav="map">World map</a>
+    </nav>
+  </header>
+
+  <div id="loading" class="loading" role="status">
+    <span class="spinner" aria-hidden="true"></span> Loading data…
+  </div>
+
+  <main id="app" hidden>
+    <!-- ===== List view ===== -->
+    <section id="listView">
+      <div class="segmented" id="levelTabs" role="tablist" aria-label="HS level">
+        <button type="button" role="tab" data-level="2">HS2</button>
+        <button type="button" role="tab" data-level="4">HS4</button>
+        <button type="button" role="tab" data-level="6">HS6</button>
+        <button type="button" role="tab" data-level="10">HS10</button>
+      </div>
+      <div id="mainTable"></div>
+    </section>
+
+    <!-- ===== Detail view ===== -->
+    <section id="detailView" hidden>
+      <a id="backToList" class="back-link" href="#level=2">‹ Back to list</a>
+
+      <p id="notFound" class="empty" hidden></p>
+
+      <div id="detailBody">
+        <nav class="breadcrumb" id="breadcrumb" aria-label="HS code hierarchy"></nav>
+
+        <div class="detail-head">
+          <h2 id="detailTitle"></h2>
+          <span class="badge" id="detailLevel"></span>
+        </div>
+        <p class="detail-desc" id="detailDesc"></p>
+
+        <div class="tabs" id="detailTabs" role="tablist" aria-label="Detail sections" hidden>
+          <button type="button" role="tab" data-tab="overview">Overview</button>
+          <button type="button" role="tab" data-tab="prices">Prices</button>
+        </div>
+
+        <!-- ===== Prices tab (HS10 only) ===== -->
+        <div id="pricesPanel" role="tabpanel" hidden>
+          <p class="note" id="noUnitsNote" hidden>
+            No units were reported for this code in 2025, so price per unit (€/unit) can't be calculated
+            and those columns are hidden.
+          </p>
+          <div class="tiles" id="priceTiles"></div>
+
+          <section class="card">
+            <div class="card-head">
+              <h3>Monthly price</h3>
+              <div class="segmented small" id="priceMetricTabs" role="tablist" aria-label="Price metric">
+                <button type="button" role="tab" data-pm="kg">€/kg</button>
+                <button type="button" role="tab" data-pm="unit">€/unit</button>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="priceChart" role="img"></canvas>
+              <p class="chart-fallback" id="priceChartFallback" hidden>
+                Chart unavailable (Chart.js could not be loaded – are you offline?). See the table below.
+              </p>
+            </div>
+            <details class="chart-table" id="priceMonthlyDetails">
+              <summary>Show as table</summary>
+              <table class="data-table compact">
+                <thead><tr><th>Month</th><th class="num">€/kg</th><th class="num col-unit">€/unit</th></tr></thead>
+                <tbody id="priceMonthlyBody"></tbody>
+              </table>
+            </details>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h3>Price by country</h3></div>
+            <div id="pricesTable"></div>
+            <p class="footnote" id="priceFootnote"></p>
+          </section>
+        </div>
+
+        <!-- ===== Overview tab ===== -->
+        <div id="overviewPanel" role="tabpanel">
+        <div class="tiles" id="tiles"></div>
+
+        <section class="card">
+          <div class="card-head">
+            <h3>Monthly imports</h3>
+            <div class="segmented small" id="metricTabs" role="tablist" aria-label="Chart metric">
+              <button type="button" role="tab" data-metric="value">Value</button>
+              <button type="button" role="tab" data-metric="weight">Weight</button>
+              <button type="button" role="tab" data-metric="units">Units</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="monthlyChart" role="img"></canvas>
+            <p class="chart-fallback" id="chartFallback" hidden>
+              Chart unavailable (Chart.js could not be loaded – are you offline?). See the table below.
+            </p>
+          </div>
+          <details class="chart-table" id="monthlyDetails">
+            <summary>Show as table</summary>
+            <table class="data-table compact">
+              <thead><tr><th>Month</th><th class="num">Value (€)</th><th class="num">Weight (kg)</th><th class="num">Units</th></tr></thead>
+              <tbody id="monthlyBody"></tbody>
+            </table>
+          </details>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h3>Countries of origin</h3></div>
+          <div id="countriesTable"></div>
+        </section>
+
+        <section class="card" id="childrenCard">
+          <div class="card-head"><h3 id="childrenTitle"></h3></div>
+          <div id="childrenTable"></div>
+        </section>
+        </div><!-- /overviewPanel -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Chart.js + plugins (treemap for the overview, geo for the world map) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@2.3.1/dist/chartjs-chart-treemap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-geo@4.3.1/build/index.umd.min.js"></script>
+
+  <script src="js/data-model.js"></script>
+  <script src="js/data-table.js"></script>
+  <script src="js/country-meta.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages/overview.js"></script>
+  <script src="js/pages/countries.js"></script>
+  <script src="js/pages/compare.js"></script>
+  <script src="js/pages/map.js"></script>
+</body>
+</html>
